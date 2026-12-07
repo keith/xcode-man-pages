@@ -35,7 +35,7 @@
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
    THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   
-   $OpenBSD: ssh_config.5,v 1.428 2026/07/11 11:15:03 naddy Exp $
+   $OpenBSD: ssh_config.5,v 1.432 2026/09/20 01:05:55 dtucker Exp $
  -->
 <head>
 
@@ -328,7 +328,7 @@ ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ssh-ed25519@openssh.com,
 sk-ecdsa-sha2-nistp256@openssh.com,
 rsa-sha2-512,rsa-sha2-256,
-ssh-mldsa44-ed25519@openssh.com</pre>
+ssh-mldsa44-ed25519</pre>
     </div>
     <p class="Pp">If the specified list begins with a &#x2018;+&#x2019;
         character, then the specified algorithms will be appended to the default
@@ -707,14 +707,14 @@ sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,
 webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,
 rsa-sha2-512-cert-v01@openssh.com,
 rsa-sha2-256-cert-v01@openssh.com,
-ssh-mldsa44-ed25519-cert-v01@openssh.com,
+ssh-mldsa44-ed25519-cert,
 ssh-ed25519,
 ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ssh-ed25519@openssh.com,
 sk-ecdsa-sha2-nistp256@openssh.com,
 webauthn-sk-ecdsa-sha2-nistp256@openssh.com,
 rsa-sha2-512,rsa-sha2-256,
-ssh-mldsa44-ed25519@openssh.com</pre>
+ssh-mldsa44-ed25519</pre>
     </div>
     <p class="Pp">The <code class="Fl">-Q</code> option of
         <a class="Xr">ssh(1)</a> may be used to list supported signature
@@ -744,14 +744,14 @@ sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,
 webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,
 rsa-sha2-512-cert-v01@openssh.com,
 rsa-sha2-256-cert-v01@openssh.com,
-ssh-mldsa44-ed25519-cert-v01@openssh.com,
+ssh-mldsa44-ed25519-cert,
 ssh-ed25519,
 ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ecdsa-sha2-nistp256@openssh.com,
 webauthn-sk-ecdsa-sha2-nistp256@openssh.com
 sk-ssh-ed25519@openssh.com,
 rsa-sha2-512,rsa-sha2-256,
-ssh-mldsa44-ed25519@openssh.com</pre>
+ssh-mldsa44-ed25519</pre>
     </div>
     <p class="Pp">If hostkeys are known for the destination host then this
         default is modified to prefer their algorithms.</p>
@@ -1100,7 +1100,7 @@ keyboard-interactive,password</pre>
         connected (defaulting to the name typed by the user). Setting the
         command to <code class="Cm">none</code> disables this option entirely.
         Note that <code class="Cm">CheckHostIP</code> is not available for
-        connects with a proxy command.</p>
+        connections using a proxy command.</p>
     <p class="Pp">This directive is useful in conjunction with
         <a class="Xr">nc(1)</a> and its proxy support. For example, the
         following directive would connect via an HTTP proxy at 192.0.2.0:</p>
@@ -1150,14 +1150,14 @@ sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,
 webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,
 rsa-sha2-512-cert-v01@openssh.com,
 rsa-sha2-256-cert-v01@openssh.com,
-ssh-mldsa44-ed25519-cert-v01@openssh.com,
+ssh-mldsa44-ed25519-cert,
 ssh-ed25519,
 ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ssh-ed25519@openssh.com,
 sk-ecdsa-sha2-nistp256@openssh.com,
 webauthn-sk-ecdsa-sha2-nistp256@openssh.com,
 rsa-sha2-512,rsa-sha2-256,
-ssh-mldsa44-ed25519@openssh.com</pre>
+ssh-mldsa44-ed25519</pre>
     </div>
     <p class="Pp">The list of available signature algorithms may also be
         obtained using &quot;ssh -Q PubkeyAcceptedAlgorithms&quot;.</p>
@@ -1391,19 +1391,22 @@ ssh-mldsa44-ed25519@openssh.com</pre>
       LOCAL0, LOCAL1, LOCAL2, LOCAL3, LOCAL4, LOCAL5, LOCAL6, LOCAL7. The
       default is USER.</dd>
   <dt id="TCPKeepAlive"><a class="permalink" href="#TCPKeepAlive"><code class="Cm">TCPKeepAlive</code></a></dt>
-  <dd>Specifies whether the system should send TCP keepalive messages to the
-      other side. If they are sent, death of the connection or crash of one of
-      the machines will be properly noticed. However, this means that
-      connections will die if the route is down temporarily, and some people
-      find it annoying.
-    <p class="Pp">The default is <code class="Cm">yes</code> (to send TCP
-        keepalive messages), and the client will notice if the network goes down
-        or the remote host dies. This is important in scripts, and many users
-        want it too.</p>
-    <p class="Pp">To disable TCP keepalive messages, the value should be set to
-        <code class="Cm">no</code>. See also
-        <code class="Cm">ServerAliveInterval</code> for protocol-level
-        keepalives.</p>
+  <dd>Specifies whether the system should send keepalive messages on TCP sockets
+      it has opened. If they are sent, failure of the connection or crash of one
+      of the endpoints may be more promptly detected. However, this means that
+      connections may terminate if the connection is suffers a transient
+      disruption.
+    <p class="Pp">The argument must be <code class="Cm">transport</code> to
+        enable TCP keepalive messages on the SSH transport connection to the
+        server, <code class="Cm">yes</code> which is an alias for
+        <code class="Cm">transport</code>, <code class="Cm">all</code> to enable
+        TCP keepalive messages on all sockets opened by
+        <a class="Xr">ssh(1)</a>, including sockets created for X11 or port
+        forwarding, or <code class="Cm">no</code> to disable TCP keepalive
+        messages. The default is <code class="Cm">transport</code>.</p>
+    <p class="Pp">See also <code class="Cm">ServerAliveInterval</code> for a
+        more robust connection failure detection mechanism that works at the SSH
+        protocol level.</p>
   </dd>
   <dt id="Tag"><a class="permalink" href="#Tag"><code class="Cm">Tag</code></a></dt>
   <dd>Specify a configuration tag name that may be later used by a
